@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI業務アシスタント - 研修デモ</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .card-header h2 {
+            color: #333;
+            font-size: 1.5em;
+            margin-left: 10px;
+        }
+
+        .icon {
+            font-size: 2em;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px 24px;
+            font-size: 1em;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .btn-danger:hover {
+            transform: scale(1.05);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .status {
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .status.listening {
+            background: #d4edda;
+            color: #155724;
+            animation: pulse 1.5s infinite;
+        }
+
+        .status.stopped {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .transcript-box {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 20px;
+            min-height: 200px;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        .keyword-tag {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 15px;
+            margin: 5px;
+            font-size: 0.9em;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 1em;
+            resize: vertical;
+            min-height: 120px;
+            font-family: inherit;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .analysis-result {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .sentiment-display {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .sentiment-label {
+            font-size: 1.3em;
+            font-weight: 700;
+        }
+
+        .positive {
+            color: #28a745;
+        }
+
+        .negative {
+            color: #dc3545;
+        }
+
+        .neutral {
+            color: #6c757d;
+        }
+
+        .score-bar {
+            width: 100%;
+            height: 30px;
+            background: #e9ecef;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .score-fill {
+            height: 100%;
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+
+        .keywords-section {
+            margin-top: 15px;
+        }
+
+        .keywords-section h3 {
+            color: #666;
+            font-size: 1em;
+            margin-bottom: 10px;
+        }
+
+        footer {
+            text-align: center;
+            color: white;
+            margin-top: 40px;
+            opacity: 0.9;
+        }
+
+        .info-box {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .info-box h3 {
+            margin-bottom: 10px;
+        }
+
+        .info-box ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .info-box li {
+            padding: 5px 0;
+        }
+
+        .info-box li:before {
+            content: "✓ ";
+            font-weight: bold;
+            margin-right: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 AI業務アシスタント</h1>
+            <p>完全無料 | APIキー不要 | ブラウザ完結型AIデモ</p>
+        </header>
+
+        <div class="info-box">
+            <h3>📌 このデモについて</h3>
+            <ul>
+                <li>100%無料で動作（API料金なし）</li>
+                <li>インターネット接続不要（初回読み込み後）</li>
+                <li>データは外部に送信されません（プライバシー保護）</li>
+                <li>実際の業務で使える機能を体験できます</li>
+            </ul>
+        </div>
+
+        <div class="dashboard">
+            <!-- AI議事録アシスタント -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="icon">🎤</span>
+                    <h2>AI議事録アシスタント</h2>
+                </div>
+
+                <div class="status stopped" id="status">
+                    ⏹ 停止中
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-primary" id="startBtn" onclick="startRecognition()">
+                        🎙 音声認識開始
+                    </button>
+                    <button class="btn-danger" id="stopBtn" onclick="stopRecognition()" disabled>
+                        ⏹ 停止
+                    </button>
+                </div>
+
+                <div class="transcript-box" id="transcript">
+                    ここに音声認識の結果が表示されます。<br>
+                    「開始」ボタンを押してマイクに向かって話してください。
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-success" onclick="extractKeywords()">
+                        📊 キーワード抽出
+                    </button>
+                    <button class="btn-primary" onclick="clearTranscript()">
+                        🗑 クリア
+                    </button>
+                </div>
+
+                <div id="keywords" class="keywords-section" style="display: none;">
+                    <h3>抽出されたキーワード：</h3>
+                    <div id="keywordTags"></div>
+                </div>
+            </div>
+
+            <!-- 顧客フィードバック分析 -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="icon">💬</span>
+                    <h2>顧客フィードバック分析</h2>
+                </div>
+
+                <textarea id="feedbackText" placeholder="お客様のレビューやフィードバックをここに入力してください...
+
+例：
+「商品は素晴らしいですが、配送が遅かったです。」
+「サポートの対応が迅速で助かりました！」"></textarea>
+
+                <div class="button-group">
+                    <button class="btn-primary" onclick="analyzeSentiment()">
+                        🔍 感情分析を実行
+                    </button>
+                    <button class="btn-primary" onclick="clearAnalysis()">
+                        🗑 クリア
+                    </button>
+                </div>
+
+                <div class="analysis-result" id="analysisResult">
+                    <div class="sentiment-display">
+                        <span>感情スコア：</span>
+                        <span class="sentiment-label" id="sentimentLabel">-</span>
+                    </div>
+                    <div class="score-bar">
+                        <div class="score-fill" id="scoreFill" style="width: 0%;">0%</div>
+                    </div>
+                    <div class="keywords-section" style="margin-top: 20px;">
+                        <h3>分析結果：</h3>
+                        <p id="analysisDetail"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>💡 <strong>研修ポイント：</strong> これらのAI機能は全てブラウザ上で動作し、外部APIを使用していません</p>
+            <p style="margin-top: 10px; font-size: 0.9em;">業務活用例：会議の議事録作成、カスタマーレビュー分析、お問い合わせ対応など</p>
+        </footer>
+    </div>
+
+    <script>
+        // ===== AI議事録アシスタント =====
+        let recognition;
+        let isRecognizing = false;
+        let fullTranscript = '';
+
+        // 音声認識の初期化
+        function initSpeechRecognition() {
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                alert('申し訳ございません。お使いのブラウザは音声認識に対応していません。Google Chromeをお試しください。');
+                return false;
+            }
+
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.lang = 'ja-JP';
+            recognition.continuous = true;
+            recognition.interimResults = true;
+
+            recognition.onresult = (event) => {
+                let interimTranscript = '';
+                let finalTranscript = '';
+
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const transcript = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        finalTranscript += transcript + ' ';
+                    } else {
+                        interimTranscript += transcript;
+                    }
+                }
+
+                if (finalTranscript) {
+                    fullTranscript += finalTranscript;
+                }
+
+                document.getElementById('transcript').innerHTML =
+                    fullTranscript + '<span style="color: #999;">' + interimTranscript + '</span>';
+            };
+
+            recognition.onerror = (event) => {
+                console.error('音声認識エラー:', event.error);
+                if (event.error === 'no-speech') {
+                    console.log('音声が検出されませんでした');
+                }
+            };
+
+            recognition.onend = () => {
+                if (isRecognizing) {
+                    recognition.start();
+                }
+            };
+
+            return true;
+        }
+
+        function startRecognition() {
+            if (!recognition && !initSpeechRecognition()) {
+                return;
+            }
+
+            isRecognizing = true;
+            recognition.start();
+
+            document.getElementById('status').innerHTML = '🎙 認識中...';
+            document.getElementById('status').className = 'status listening';
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+        }
+
+        function stopRecognition() {
+            isRecognizing = false;
+            if (recognition) {
+                recognition.stop();
+            }
+
+            document.getElementById('status').innerHTML = '⏹ 停止中';
+            document.getElementById('status').className = 'status stopped';
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+        }
+
+        function clearTranscript() {
+            fullTranscript = '';
+            document.getElementById('transcript').innerHTML = 'ここに音声認識の結果が表示されます。<br>「開始」ボタンを押してマイクに向かって話してください。';
+            document.getElementById('keywords').style.display = 'none';
+        }
+
+        // シンプルなキーワード抽出
+        function extractKeywords() {
+            if (!fullTranscript.trim()) {
+                alert('まず音声を認識してください');
+                return;
+            }
+
+            // 日本語のストップワードを除外
+            const stopWords = ['の', 'に', 'は', 'を', 'た', 'が', 'で', 'て', 'と', 'し', 'れ', 'さ', 'ある', 'いる', 'も', 'する', 'から', 'な', 'こ', 'として', 'い', 'や', 'れる', 'など', 'なっ', 'ない', 'この', 'ため', 'その', 'あっ', 'よう', 'また', 'もの', 'という', 'あり', 'まで', 'られ', 'なる', 'へ', 'か', 'だ', 'これ', 'によって', 'により', 'おり', 'より', 'による', 'ず', 'なり', 'られる', 'において', 'ば', 'なかっ', 'なく', 'しかし', 'について', 'せ', 'だっ', 'その後', 'できる', 'それ', 'う', 'ので', 'なお', 'のみ', 'でき', 'き', 'つ', 'における', 'および', 'いう', 'さらに', 'でも', 'ら', 'たり', 'その他', 'に関する', 'たち', 'ます', 'ん', 'なら', 'に対して', '特に', 'せる', 'および', 'これら', 'とき', 'では', 'にて', 'ほか', 'ながら', 'うち', 'そして', 'とともに', 'ただし', 'かつて', 'それぞれ', 'または', 'お', 'ほど', 'ものの', 'に対する', 'ほとんど', 'と共に', 'といった', 'です', 'あれ', 'それで', 'れ', 'ます', 'ました', 'ください'];
+
+            // 単語を分割（簡易版）
+            const words = fullTranscript
+                .replace(/[。、！？\n]/g, ' ')
+                .split(/\s+/)
+                .filter(word => word.length > 1 && !stopWords.includes(word));
+
+            // 頻度をカウント
+            const wordCount = {};
+            words.forEach(word => {
+                wordCount[word] = (wordCount[word] || 0) + 1;
+            });
+
+            // 頻度順にソート
+            const sortedWords = Object.entries(wordCount)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 10)
+                .map(item => item[0]);
+
+            // 表示
+            const keywordTags = document.getElementById('keywordTags');
+            keywordTags.innerHTML = sortedWords.map(word =>
+                `<span class="keyword-tag">${word}</span>`
+            ).join('');
+
+            document.getElementById('keywords').style.display = 'block';
+        }
+
+        // ===== 顧客フィードバック分析 =====
+
+        // シンプルな感情分析（ルールベース）
+        function analyzeSentiment() {
+            const text = document.getElementById('feedbackText').value.trim();
+
+            if (!text) {
+                alert('分析するテキストを入力してください');
+                return;
+            }
+
+            // ポジティブ・ネガティブワードリスト
+            const positiveWords = ['良い', '素晴らしい', '最高', '満足', '嬉しい', '助かる', '便利', '快適', 'おすすめ', 'ありがとう', '感謝', '丁寧', '親切', '迅速', '優秀', 'すごい', '感動', '期待以上', '完璧', '優れ'];
+            const negativeWords = ['悪い', '最悪', '不満', '残念', '遅い', '問題', 'ダメ', '困る', '不便', '改善', 'ひどい', '失望', '不快', 'クレーム', '酷い', '使いにくい', 'がっかり', '期待外れ', '不具合'];
+
+            let positiveCount = 0;
+            let negativeCount = 0;
+
+            // ポジティブワードのカウント
+            positiveWords.forEach(word => {
+                const regex = new RegExp(word, 'g');
+                const matches = text.match(regex);
+                if (matches) positiveCount += matches.length;
+            });
+
+            // ネガティブワードのカウント
+            negativeWords.forEach(word => {
+                const regex = new RegExp(word, 'g');
+                const matches = text.match(regex);
+                if (matches) negativeCount += matches.length;
+            });
+
+            // スコア計算
+            const total = positiveCount + negativeCount;
+            let sentiment, score, color, detail;
+
+            if (total === 0) {
+                sentiment = '中立';
+                score = 50;
+                color = '#6c757d';
+                detail = 'テキストからは明確な感情傾向が検出されませんでした。中立的な内容と判断されます。';
+            } else {
+                score = Math.round((positiveCount / total) * 100);
+
+                if (score >= 70) {
+                    sentiment = 'ポジティブ';
+                    color = '#28a745';
+                    detail = `お客様は満足されている様子です。ポジティブワード${positiveCount}個、ネガティブワード${negativeCount}個が検出されました。`;
+                } else if (score >= 40) {
+                    sentiment = '中立';
+                    color = '#6c757d';
+                    detail = `ポジティブとネガティブが混在しています。ポジティブワード${positiveCount}個、ネガティブワード${negativeCount}個が検出されました。`;
+                } else {
+                    sentiment = 'ネガティブ';
+                    color = '#dc3545';
+                    detail = `お客様は不満を持っている可能性があります。早急な対応が推奨されます。ポジティブワード${positiveCount}個、ネガティブワード${negativeCount}個が検出されました。`;
+                }
+            }
+
+            // 結果表示
+            document.getElementById('sentimentLabel').textContent = sentiment;
+            document.getElementById('sentimentLabel').className = 'sentiment-label ' + sentiment.toLowerCase();
+            document.getElementById('scoreFill').style.width = score + '%';
+            document.getElementById('scoreFill').style.background = color;
+            document.getElementById('scoreFill').textContent = score + '%';
+            document.getElementById('analysisDetail').textContent = detail;
+            document.getElementById('analysisResult').style.display = 'block';
+        }
+
+        function clearAnalysis() {
+            document.getElementById('feedbackText').value = '';
+            document.getElementById('analysisResult').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
